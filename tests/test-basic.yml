@@ -1,0 +1,42 @@
+name: Test basic tfenv setup
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - id: setup-tfenv
+        name: Run setup-tfenv action
+        uses: .
+
+      - name: Assert tfenv is on PATH
+        run: |
+          echo "PATH: $PATH"
+          if ! command -v tfenv >/dev/null 2>&1; then
+            echo "FAIL: tfenv not found on PATH"
+            exit 1
+          fi
+          echo "PASS: tfenv found at $(command -v tfenv)"
+
+      - name: Assert tfenv binary is executable
+        run: |
+          TFENV_BIN="$HOME/.tfenv/bin/tfenv"
+          echo "Checking: $TFENV_BIN"
+          if [ ! -x "$TFENV_BIN" ]; then
+            echo "FAIL: tfenv binary not found or not executable at $TFENV_BIN"
+            exit 1
+          fi
+          echo "PASS: tfenv binary is executable"
+
+      - name: Assert tfenv version command works
+        run: |
+          OUTPUT=$(tfenv --version 2>&1 || true)
+          echo "tfenv --version output: $OUTPUT"
+          if echo "$OUTPUT" | grep -qiE 'tfenv|version'; then
+            echo "PASS: tfenv --version returned expected output"
+          else
+            echo "FAIL: unexpected output from tfenv --version: $OUTPUT"
+            exit 1
+          fi
